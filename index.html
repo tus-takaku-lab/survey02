@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>オンラインショッピングでの商品の選び方に関する調査</title>
+<style>
+  :root{
+    --text:#222; --sub:#666; --line:#ddd; --bg:#fff; --accent:#2b7350; --accent-l:#e3f0e8; --accent2:#2b7350; --soft:#f4f4f2;
+    --scarce:#C62828;           /* 「在庫残り5点」の赤（調整可） */
+    --card-bg:#efefef;          /* 画像の背景に近い色 */
+    --fs-name:15px;             /* 商品名と在庫の行の文字の大きさ */
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;
+    -webkit-text-size-adjust:100%;}
+  #app{max-width:720px;margin:0 auto;padding:16px 16px 40px;}
+  h1{font-size:19px;line-height:1.5;margin:8px 0 16px}
+  h2{font-size:17px;line-height:1.5;margin:8px 0 12px}
+  p,li{font-size:15px;line-height:1.8}
+  ul{padding-left:1.3em}
+  .muted{color:var(--sub);font-size:13px}
+  .progress{height:4px;background:#eee;border-radius:2px;margin:0 0 14px;overflow:hidden}
+  .progress>div{height:100%;background:var(--accent);width:0;transition:width .35s ease}
+  .pg{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:800;color:var(--accent);letter-spacing:.08em;margin:0 0 5px}
+  .pg b{font-size:13px;color:#333;letter-spacing:0} .pg small{font-size:11px;color:#888;font-weight:600}
+  .btn{display:block;width:100%;max-width:420px;margin:24px auto 0;padding:15px;border:none;border-radius:999px;
+    background:var(--accent);color:#fff;font-size:16px;font-weight:600;cursor:pointer}
+  .btn:disabled{background:#c5d0d1;cursor:not-allowed}
+  .q{font-size:16px;line-height:1.7;margin:14px 0 10px;font-weight:600}
+  /* EC サイト風のヘッダー（店名は出さない） */
+  .shopbar{display:flex;align-items:center;justify-content:space-between;margin:-16px -16px 14px;padding:10px 16px;
+    border-bottom:1px solid #e6e6e6;background:#fff}
+  .shopbar .logo{font-size:12px;letter-spacing:.2em;font-weight:700;color:#222}
+  .shopbar .logo::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:1px}
+  .shopbar{height:42px}
+  .partcard p{word-break:keep-all;overflow-wrap:anywhere}
+  .shopbar .sub{font-size:12px;letter-spacing:.12em;font-weight:700;color:#222}
+  .shopbar svg{width:20px;height:20px;stroke:#555;fill:none;stroke-width:1.6}
+  /* 商品カード */
+  .card{background:#fff;text-align:left;max-width:360px;margin:0 auto;border:1px solid #e6e6e6;border-radius:12px;padding:12px}
+  .card .imgbox{background:var(--card-bg);border-radius:8px;overflow:hidden;aspect-ratio:1/1;width:65%;margin:0 auto}
+  .card img{display:block;width:100%;height:100%;object-fit:cover}
+  .card .name{font-size:var(--fs-name);line-height:1.5;margin:10px 2px 0;font-weight:400;color:#333}
+  /* 在庫の帯：「残り5点」と「在庫あり」で、形・大きさ・太さは同じ。違いは色と文言だけ */
+  .card .stock{font-size:16px;line-height:1.45;margin:8px 0 0;padding:8px 10px;font-weight:700;color:#444;
+    background:#f1f1f1;border-radius:6px}
+  .card .stock.scarce{color:var(--scarce)}
+  /* 二択：スマホでも横並び */
+  .pair{display:flex;flex-direction:row;gap:10px;align-items:stretch;justify-content:center}
+  .pair .card{flex:1 1 0;min-width:0;max-width:300px;padding:8px;display:flex;flex-direction:column}
+  .pair .card .imgbox{width:100%}
+  .pair .card .name{font-size:13px}
+  .pair .card .stock{font-size:14px;min-height:3.4em;display:flex;align-items:center}
+  .pair .card .spacer{flex:1}
+  .choose{display:block;width:100%;margin-top:8px;padding:10px 4px;border:2px solid var(--accent);border-radius:9px;
+    background:#fff;color:var(--accent);font-size:14px;font-weight:600;cursor:pointer}
+  .choose.sel{background:var(--accent);color:#fff}
+  /* 最初・説明・最後の画面 */
+  .progress + .hero{margin-top:0}
+  .hero{margin:-16px -16px 18px;padding:28px 20px 22px;background:linear-gradient(135deg,#eef3fb 0%,#f7f4ee 100%);text-align:center}
+  .hero .icon{width:56px;height:56px;margin:0 auto 10px;border-radius:16px;background:#fff;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 2px 8px rgba(0,0,0,.06)}
+  .hero .icon svg{width:30px;height:30px;stroke:var(--accent);fill:none;stroke-width:1.7}
+  .hero h1{margin:4px 0 8px;font-size:19px}
+  .hero p{margin:0;font-size:14px;color:#555;line-height:1.7}
+  .chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .chip{background:#fff;border:1px solid #dde3ee;border-radius:999px;padding:5px 12px;font-size:13px;color:#445}
+  .panel{border:1px solid #e6e6e6;border-radius:12px;padding:6px 16px;margin:12px 0}
+  .panel h2{font-size:15px;margin:12px 0 4px}
+  .panel ul{margin:6px 0 10px}
+  .panel li{font-size:14px;line-height:1.75;margin:3px 0}
+  .steps{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+  .step{border:1px solid #e6e6e6;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.6;color:#444}
+  .step b{display:block;font-size:14px;color:#222;margin-bottom:2px}
+  .prod{display:flex;gap:12px;align-items:center;border:1px solid #e6e6e6;border-radius:12px;padding:10px;margin:10px 0}
+  .prod img{width:72px;height:72px;border-radius:8px;object-fit:cover;flex:none;background:var(--card-bg)}
+  .prod p{margin:0;font-size:14px;line-height:1.65}
+  .done{width:64px;height:64px;border-radius:50%;background:#e8f3ec;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
+  .done svg{width:34px;height:34px;stroke:#2e7d4f;fill:none;stroke-width:2.2}
+  /* スライダー（つまみは最初は非表示） */
+  .vas{margin:18px 4px 4px;user-select:none;-webkit-user-select:none;touch-action:none}
+  .vas .track{position:relative;height:44px;cursor:pointer}
+  .vas .bar{position:absolute;left:0;right:0;top:20px;height:4px;background:#bbb;border-radius:2px}
+  .vas .thumb{position:absolute;top:10px;width:24px;height:24px;margin-left:-12px;border-radius:50%;
+    background:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.3);display:none}
+  .vas .ends{display:flex;justify-content:space-between;font-size:13px;color:var(--sub)}
+  /* 7段階 */
+  .likert{display:flex;gap:6px;justify-content:space-between;margin:10px 0 4px}
+  .likert button{flex:1;min-width:0;padding:12px 0;border:1px solid #aaa;border-radius:8px;background:#fff;font-size:16px;cursor:pointer}
+  .likert button.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .likert-ends{display:flex;justify-content:space-between;font-size:12px;color:var(--sub)}
+  .item{border-top:1px solid var(--line);padding:12px 0 8px}
+  .opt{display:block;margin:8px 0;padding:12px;border:1px solid #bbb;border-radius:9px;font-size:15px;cursor:pointer}
+  .opt input{margin-right:8px}
+  input[type=text],input[type=number],textarea{width:100%;padding:12px;font-size:16px;border:1px solid #bbb;border-radius:8px}
+  textarea{min-height:110px;resize:vertical}
+  .err{color:#c00;font-size:13px;margin-top:6px;min-height:1em}
+  .notice{background:#fff7e0;border:1px solid #f0d58a;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.7}
+  .testbadge{position:fixed;right:8px;bottom:8px;background:#000;color:#fff;font-size:12px;padding:4px 8px;border-radius:6px;opacity:.75;z-index:10}
+  .review-head{background:#f6f6f6;border-radius:8px;padding:10px 12px;font-size:15px;line-height:1.7;margin-bottom:12px}
+  .review-head b{color:var(--scarce);font-weight:600}
+
+  /* 改行の位置を自然に（対応ブラウザのみ。非対応でも表示は崩れない） */
+  .q,.partcard h2,.card .name{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
+  button{touch-action:manipulation}
+
+  /* 質問の枠 */
+  .qbox{background:#f7f7f5;border:1px solid #e6e6e2;border-radius:12px;padding:4px 14px 12px;margin:14px 0}
+  .qbox .q{margin:10px 0 8px}
+  .item.qbox{border-top:1px solid #e6e6e2}
+  .hint{font-size:12px;color:var(--sub);margin:2px 0 0}
+
+  /* パートの区切り画面（画面の中央に） */
+  .partwrap{min-height:calc(100vh - 120px);display:flex;flex-direction:column;justify-content:center}
+  .partcard{border-radius:18px;padding:26px 20px 22px;text-align:center;color:#223;
+    background:#fff;border:1px solid #e6e6e6;box-shadow:0 4px 18px rgba(0,0,0,.05)}
+  .partbadge{display:inline-block;font-size:12px;letter-spacing:.12em;font-weight:700;color:#fff;
+    background:var(--accent);border-radius:999px;padding:5px 14px;margin-bottom:12px}
+  .partcard h2{font-size:19px;margin:4px 0 12px}
+  .partcard p{font-size:15px;line-height:1.85;margin:0 0 6px}
+  .partcard b{color:var(--accent)}
+  .partmeta{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .partmeta span{background:var(--soft);border:1px solid #e6e6e2;border-radius:999px;padding:5px 12px;font-size:13px;color:#445}
+
+  /* 最初・説明・最後の画面（案B：お店の世界観＋ティール1色） */
+  html.soft,html.soft body{background:var(--soft)}
+  .grid4{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#e6e6e6;margin:-14px -16px 0}
+  .grid4 img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover}
+  .blk{margin:0 -16px;background:#fff;padding:20px 18px}
+  .blk.center{text-align:center;padding:36px 18px 26px}
+  .blk h1{font-size:21px;line-height:1.5;margin:0 0 8px}
+  .lead{font-size:13.5px;line-height:1.8;color:#555;margin:0}
+  .tag{display:inline-block;font-size:11px;border:1px solid var(--accent);color:var(--accent);font-weight:700;padding:3px 8px;letter-spacing:.08em;margin-bottom:10px}
+  .rows{margin:10px -16px 0;background:#fff}
+  .rows div{display:flex;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid #eee;font-size:14px}
+  .rows span{color:#777} .rows b.em{color:var(--accent)}
+  .sec{margin:0 -16px;padding:20px 18px 8px;font-size:12px;font-weight:700;color:var(--accent);letter-spacing:.06em}
+  .box{margin:0 -16px;background:#fff;padding:4px 18px}
+  .box p{font-size:13.5px;line-height:1.85;color:#444;margin:0;padding:12px 0 12px 16px;border-bottom:1px solid #f0f0f0;position:relative}
+  .box p:last-child{border-bottom:0}
+  .box p::before{content:"";position:absolute;left:0;top:21px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  .box.plain p{padding-left:0} .box.plain p::before{display:none}
+  .steprows{margin:0 -16px;background:#fff}
+  .steprows div{display:flex;gap:14px;align-items:center;padding:16px 18px;border-bottom:1px solid #eee}
+  .steprows i{font-style:normal;width:30px;height:30px;border-radius:50%;background:var(--accent-l);color:var(--accent);display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
+  .steprows b{display:block;font-size:14.5px} .steprows span{font-size:12.5px;color:#777}
+  .prodrows{margin:0 -16px;background:#fff}
+  .prodrows div{display:flex;gap:14px;align-items:center;padding:14px 18px;border-bottom:1px solid #eee}
+  .prodrows img{width:84px;height:84px;object-fit:cover;flex:none;background:var(--card-bg)}
+  .prodrows p{margin:0;font-size:13.5px;line-height:1.7;color:#444} .prodrows .tag{margin-bottom:4px}
+  .foot{padding:6px 0 10px}
+  .note{font-size:12px;color:#888;text-align:center;margin:10px 0 0}
+  .ck{width:58px;height:58px;border-radius:50%;border:2px solid var(--accent);background:var(--accent-l);margin:0 auto 16px;display:grid;place-items:center}
+  .ck svg{width:26px;height:26px;stroke:var(--accent);fill:none;stroke-width:2.4}
+  /* ===== H4：豆知識（教育）の画面 ===== */
+  html.edu, html.edu body{background:linear-gradient(180deg,#eef6f6 0%,#f7f3ea 100%)}
+  .edu-top{display:flex;align-items:center;justify-content:space-between;margin:2px 0 14px}
+  .edu-step{font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--accent)}
+  .edu-dots{display:flex;gap:5px}
+  .edu-dots i{width:7px;height:7px;border-radius:4px;background:#cfdcdc}
+  .edu-dots i.on{width:18px;background:var(--accent)} .edu-dots i.done{background:#8fbcbf}
+  .ecard{background:#fff;border-radius:20px;padding:20px 18px 18px;box-shadow:0 6px 22px rgba(20,60,70,.10);
+    animation:pop .35s ease both}
+  @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+  .ebadge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#fff;background:var(--accent);
+    border-radius:999px;padding:5px 12px;margin-bottom:10px}
+  .ebadge.warn{background:#d9822b}
+  .ecard h2{font-size:21px;line-height:1.45;margin:0 0 10px;word-break:keep-all;overflow-wrap:anywhere}
+  .ecard p{font-size:15px;line-height:1.85;margin:0 0 10px;color:#333}
+  .ecard p b{color:var(--accent)}
+  .mock{position:relative;background:#fafafa;border:1px solid #e4e4e4;border-radius:14px;padding:12px;margin:12px 0 14px}
+  .mock .mbar{font-size:10px;letter-spacing:.18em;font-weight:700;color:#999;margin-bottom:8px}
+  .mock .mrow{display:flex;gap:12px;align-items:center}
+  .mock .mimg{width:92px;height:92px;border-radius:10px;overflow:hidden;flex:none;background:#efefef}
+  .mock .mimg img{width:100%;height:100%;object-fit:cover;display:block}
+  .mock .mname{font-size:12.5px;color:#444;line-height:1.5}
+  .hl{position:relative;border:2.5px dashed #e0452f;border-radius:10px;padding:6px 8px;margin-top:10px}
+  .hl .mk{position:absolute;top:-12px;left:-12px;width:24px;height:24px;border-radius:50%;background:#e0452f;color:#fff;
+    font-size:13px;font-weight:800;display:grid;place-items:center;animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(224,69,47,.45)}50%{box-shadow:0 0 0 7px rgba(224,69,47,0)}}
+  .band{font-size:14px;font-weight:700;color:var(--scarce);background:#f2f2f2;border-radius:6px;padding:7px 9px;line-height:1.4}
+  .price s{color:#888;font-size:13px} .price .sale{font-size:22px;font-weight:800;color:#e0452f;margin:0 6px}
+  .price .off{font-size:12px;font-weight:800;color:#fff;background:#e0452f;border-radius:4px;padding:2px 6px}
+  .timer{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#e0452f}
+  .timer b{font-variant-numeric:tabular-nums;font-size:20px;letter-spacing:.04em;color:#e0452f}
+  .rev{background:#fff;border:1px solid #e6e6e6;border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.5;margin-top:6px}
+  .rev .st{color:#e7a92b;letter-spacing:1px;font-size:12px} .rev .who{font-size:11px;color:#999}
+  .caution{background:#fff6e8;border:1px solid #f3d6a8;border-radius:14px;padding:12px 14px;margin-top:4px}
+  .caution .ct{font-size:13px;font-weight:800;color:#b9651a;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+  .caution p{font-size:14.5px;line-height:1.8;margin:0;color:#4a3a28} .caution b{color:#b9651a}
+  .bignum{text-align:center;margin:6px 0 10px}
+  .bignum .n{font-size:64px;font-weight:900;line-height:1;color:var(--accent);letter-spacing:-.02em}
+  .bignum .u{font-size:14px;color:#666;margin-top:6px}
+  .grid10{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:8px auto 14px;max-width:320px}
+  .grid10 i{aspect-ratio:1/1;border-radius:5px;background:#d9e7e8}
+  .grid10 i.on{background:#e0452f;animation:pop .5s .3s ease both}
+  .points{list-style:none;padding:0;margin:8px 0 6px}
+  .points li{display:flex;gap:12px;align-items:flex-start;background:#f3f8f8;border-radius:12px;padding:12px;margin-bottom:8px;font-size:15px;line-height:1.6}
+  .points li i{font-style:normal;flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;display:grid;place-items:center}
+  .src{font-size:11px;color:#888;line-height:1.6;margin:8px 0 0}
+  .quiz .qtitle{font-size:18px;font-weight:800;line-height:1.55;margin:4px 0 12px;word-break:keep-all;overflow-wrap:anywhere}
+  .qopt{display:block;width:100%;text-align:left;padding:13px 14px;margin:0 0 9px;border:2px solid #dfe6e6;border-radius:14px;
+    background:#fff;font-size:15px;line-height:1.55;color:#222;cursor:pointer}
+  .qopt .k{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#eef3f3;color:var(--accent);font-weight:800;font-size:13px;margin-right:8px}
+  .qopt.right{border-color:#2e9d6a;background:#eaf7f0} .qopt.right .k{background:#2e9d6a;color:#fff}
+  .qopt.wrong{border-color:#e0452f;background:#fdeeea} .qopt.wrong .k{background:#e0452f;color:#fff}
+  .qopt:disabled{cursor:default}
+  .fb{border-radius:14px;padding:12px 14px;margin-top:6px;animation:pop .3s ease both}
+  .fb.ok{background:#eaf7f0;border:1px solid #bfe3cf} .fb.ng{background:#fff1ec;border:1px solid #f4cfc4}
+  .fb .h{font-size:17px;font-weight:900;margin-bottom:4px} .fb.ok .h{color:#2e9d6a} .fb.ng .h{color:#e0452f}
+  .fb p{font-size:14px;line-height:1.75;margin:0;color:#333}
+  .btn.next{margin-top:16px}
+  .sendstate{font-size:13px;color:#666;text-align:center;margin:10px 0 0}
+
+  /* ---- v2.1 動き（評価の画面には入れない） ---- */
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes bounce{0%{opacity:0;transform:scale(.5)}60%{transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
+  @keyframes draw{from{clip-path:inset(-20px 100% -20px -20px)}to{clip-path:inset(-20px -20px -20px -20px)}}
+  @keyframes shake{0%,100%{transform:none}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+  @keyframes wig{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+  .partcard{animation:rise .55s ease both}
+  .partbadge{animation:bounce .6s .15s ease both}
+  .partcard h2{animation:rise .5s .25s ease both} .partcard p{animation:rise .5s .35s ease both}
+  .partmeta span{animation:rise .45s ease both} .partmeta span:nth-child(1){animation-delay:.5s} .partmeta span:nth-child(2){animation-delay:.6s}
+  .ecard>*{animation:rise .5s ease both}
+  .ecard>*:nth-child(2){animation-delay:.08s}.ecard>*:nth-child(3){animation-delay:.2s}.ecard>*:nth-child(4){animation-delay:.35s}
+  .ecard>*:nth-child(5){animation-delay:.5s}.ecard>*:nth-child(6){animation-delay:.65s}.ecard>*:nth-child(7){animation-delay:.8s}
+  .ecard .hl{animation:draw .7s .45s ease both}
+  .caution{animation:rise .5s 1s ease both!important}
+  .shout{background:#fdeeea;border-left:5px solid #e0452f;border-radius:10px;padding:11px 13px;margin:2px 0 12px;font-size:14.5px;line-height:1.75;color:#3a2a28}
+  .shout b{color:#c62828;font-size:15.5px}
+  .shout{animation:bounce .55s .8s ease both!important}
+  .dpicon{display:flex;justify-content:center;gap:14px;font-size:30px;margin:2px 0 12px}
+  .dpicon span{display:inline-block;animation:wig 2.4s ease-in-out infinite}.dpicon span:nth-child(2){animation-delay:.3s}.dpicon span:nth-child(3){animation-delay:.6s}.dpicon span:nth-child(4){animation-delay:.9s}
+  .histcap{font-size:12px;font-weight:700;color:#777;margin:0 0 5px}
+  .hist{display:flex;gap:6px;margin:0 0 4px}.hist div{flex:1;background:#f3f6f6;border-radius:10px;padding:6px 4px;text-align:center}
+  .hist span{display:block;font-size:11px;color:#777}.hist b{font-size:14px;color:#333}.hist .now{background:var(--accent-l)}
+  .hist div{animation:rise .4s ease both}.hist div:nth-child(2){animation-delay:.15s}.hist div:nth-child(3){animation-delay:.3s}
+  .bignum.sm .n{font-size:52px;color:#e0452f}.bignum .n small{font-size:22px;margin-left:2px}.bignum .u b{color:#e0452f}
+  .same{display:inline-block;margin:6px 0 2px;font-size:13px;font-weight:800;color:#e0452f;animation:bounce .5s 1.2s ease both}
+  .qfig{background:#f6f8f8;border-radius:12px;padding:10px;margin:4px 0 12px}
+  .qfig .price{font-size:14px}
+  .collage{position:relative;height:96px;overflow:hidden}
+  .collage span{position:absolute;font-size:12px;font-weight:800;background:#fff;border:1.5px solid #e0452f;color:#c62828;border-radius:8px;padding:4px 7px;white-space:nowrap;animation:bounce .5s ease both}
+  .collage .c1{left:6px;top:8px;transform:rotate(-5deg)}.collage .c2{right:6px;top:6px;animation-delay:.12s}
+  .collage .c3{left:40px;top:38px;animation-delay:.24s}.collage .c4{right:16px;top:58px;color:#d49a00;border-color:#f0c040;animation-delay:.36s}
+  .collage .c5{left:10px;top:66px;animation-delay:.48s}
+  .qopt.shake{animation:shake .4s ease}
+  .qopt.wrong{opacity:.75}
+  /* ---- v2.2 リキッドガラス風（寒色）。評価の画面（html:not(.glass)）には適用しない ---- */
+  html.glass, html.glass body{background:#e4eee7}
+  html.glass body{position:relative;min-height:100vh}
+  @keyframes drift{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(4%,-3%) rotate(8deg)}100%{transform:translate(-3%,4%) rotate(-6deg)}}
+  html.glass .shopbar{background:rgba(255,255,255,.45);backdrop-filter:blur(18px) saturate(170%);-webkit-backdrop-filter:blur(18px) saturate(170%);border-bottom:1px solid rgba(255,255,255,.6)}
+  html.glass .partcard, html.glass .ecard, html.glass .qbox, html.glass .gcard, html.glass .blk, html.glass .rows, html.glass .box, html.glass .steprows, html.glass .prodrows, html.glass .chathd, html.glass .acc{
+    background:rgba(255,255,255,.52);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);
+    border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35),0 10px 30px rgba(30,70,50,.10)}
+  html.glass .partcard, html.glass .ecard{position:relative;overflow:hidden}
+  html.glass .ecard>*{position:relative}
+  html.glass .blk, html.glass .rows, html.glass .box, html.glass .steprows, html.glass .prodrows{margin:0 0 12px;border-radius:18px;overflow:hidden}
+  html.glass .steprows div, html.glass .prodrows div, html.glass .rows div{border-bottom-color:rgba(40,90,60,.08)}
+  html.glass .sec{margin:0;padding:14px 4px 8px}
+  html.glass .qbox{border-radius:16px}
+  html.glass .opt, html.glass input[type=text], html.glass input[type=number]{background:rgba(255,255,255,.7)}
+  html.glass .partbadge, html.glass .ebadge:not(.warn){background:var(--accent)}
+  html.glass .btn:not(:disabled), html:not(.glass) .btn:not(:disabled){background:var(--accent);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 8px 20px rgba(43,115,80,.25)}
+  html.glass .btn:not(:disabled){transition:transform .15s} html.glass .btn:not(:disabled):active{transform:scale(.97)}
+  @keyframes sheen{0%{left:-60%}35%,100%{left:130%}}
+  .btn:disabled{background:#c5d3ca}
+  .edu-dots i{background:#c8d8cd} .edu-dots i.done{background:#8fb8a0}
+  .grid10 i{background:#d2e2d7} .points li{background:rgba(227,240,232,.75)} .qopt .k{background:#eaf3ed}
+  html.glass .mock{background:rgba(255,255,255,.75)}
+  html.glass .qopt{background:rgba(255,255,255,.8);border-color:rgba(150,185,165,.5)}
+  /* 表紙のチャット */
+  .chathd{display:flex;align-items:center;gap:10px;border-radius:18px;padding:10px 14px;margin:0 0 14px;animation:rise .5s ease both}
+  .chathd b{display:block;font-size:15px} .chathd span{font-size:11.5px;color:#667}
+  .chathd .online{margin-left:auto;width:9px;height:9px;border-radius:50%;background:#35d07f;box-shadow:0 0 0 3px rgba(53,208,127,.2);animation:pulse2 2s infinite}
+  @keyframes pulse2{50%{box-shadow:0 0 0 6px rgba(53,208,127,0)}}
+  .av{width:40px;height:40px;flex:0 0 40px}
+  @keyframes hop{0%,80%,100%{transform:none}88%{transform:translateY(-4px)}94%{transform:translateY(1px)}}
+  .avsp{width:40px;flex:0 0 40px}
+  .crow{display:flex;gap:8px;align-items:flex-end;margin-bottom:10px;opacity:0;animation:rise .5s ease forwards}
+  .bb{background:#fff;border:1px solid #fff;
+    box-shadow:0 6px 16px rgba(30,70,50,.08);border-radius:18px 18px 18px 5px;padding:11px 14px;font-size:14.5px;line-height:1.75;max-width:290px}
+  .bb b{color:var(--accent)}
+  .ims{display:flex;gap:6px;margin-bottom:8px}.ims img{width:110px;height:110px;object-fit:cover;border-radius:14px}
+  .bb .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start;margin:0}.chips span{font-size:12.5px;font-weight:700;background:var(--accent-l);color:#1f5a3c;border-radius:999px;padding:5px 10px}
+  .cwrap{opacity:0;animation:rise .6s 3.1s ease forwards}
+  .gcard{border-radius:18px;padding:14px 16px;margin:6px 0 4px}
+  .gsec{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--accent);margin:4px 0 6px}
+  .glist{margin:0 0 6px;padding-left:1.1em}.glist li{font-size:13.5px;line-height:1.8;color:#3b3f55;margin-bottom:6px}
+  .gp{font-size:13.5px;line-height:1.8;color:#3b3f55;margin:0}
+  /* 最後の画面 */
+  .thanks{display:flex;gap:10px;align-items:flex-end;justify-content:center;margin:18px 0 6px;animation:rise .5s ease both}
+  .thanks .bigav{width:52px;height:52px;flex:0 0 52px}
+  .thanks .bb{width:220px;flex:0 0 220px}
+  .bb.big{font-weight:700;animation:bounce .6s .3s ease both}
+  .ttl{text-align:center;font-size:20px;margin:24px 0 4px;animation:rise .5s .4s ease both}
+  .center{text-align:center} .lead.center{margin-bottom:8px}
+  .warnc{border-left:4px solid var(--accent)!important;animation:rise .5s .6s ease both}
+  .hint.center{margin:16px 0 8px}
+  .acc{border-radius:16px;margin:0 0 10px;overflow:hidden;animation:rise .5s ease both}
+  .acc:nth-of-type(1){animation-delay:.75s}.acc:nth-of-type(2){animation-delay:.85s}.acc:nth-of-type(3){animation-delay:.95s}.acc:nth-of-type(4){animation-delay:1.05s}
+  .acc summary{list-style:none;cursor:pointer;padding:14px 16px;font-size:15px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+  .acc summary::-webkit-details-marker{display:none}
+  .acc summary::after{content:"＋";font-weight:800;color:var(--accent);transition:transform .25s}
+  .acc[open] summary::after{transform:rotate(45deg)}
+  .acc>div{padding:0 16px 8px;animation:rise .35s ease both}
+  .acc p{font-size:13.5px;line-height:1.85;color:#3b3f55;margin:0 0 10px}
+  .acc b{color:var(--accent)}
+  @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
+</style>
+</head>
+<body>
+<div id="app"><p>読み込み中です…</p></div>
+
+
+<script>
+/* =====================================================================
+   設定（ここだけ書き換える）
+   H4：教育の前後で、2種類の表示（数量・人気）の効果を比べる実験
+   ===================================================================== */
+const CONFIG = {
+  GAS_URL: 'https://script.google.com/macros/s/AKfycbzLtHZrMK1FGx4wP8E0yOi-X4bpiU9gkiciyNZPABJ-hx6I4LbYLLTpEKax_Slf_fU/exec',
+  IMG_DIR: 'img/',
+  STORAGE_KEY: 'dp_h4_v1',          // 前回（H1〜3）と別の保存場所
+  VERSION: '2.2.2',
+  TEXT: {
+    scarce:  '在庫残り5点 – ご注文はお早めに',
+    popular: '人気商品 – ご注文はお早めに',
+    instock: '在庫あり',
+  },
+  CONTACT: '8723088@ed.tus.ac.jp',
+  STUDENT_ID_PATTERN: /^\d{7}$/,
+};
+
+/* ===== LOGIC-BEGIN（ここから下の純粋な処理は、ダミーデータの検証でも使う） ===== */
+
+const TUMBLER_COLORS = {
+  T01:'ホワイト', T02:'ブラック', T03:'ネイビー', T04:'セージグリーン', T05:'サンドベージュ',
+  T06:'チャコールグレー', T07:'くすみピンク', T08:'ライトブルー', T09:'オリーブ', T10:'シルバー',
+  T11:'テラコッタ', T12:'マスタード', T13:'ラベンダー', T14:'アイボリー', T15:'フォレストグリーン',
+  T16:'ボルドー', T17:'スレートブルー', T18:'モカブラウン', T19:'ミント', T20:'グレージュ',
+  T21:'ライトグレー', T22:'ステンレス', T23:'コーラル', T24:'ターコイズ', T25:'クリームイエロー', T26:'プラム'
+};
+const FRAGRANCE_NO = { // 形の順が推測されないよう、意味のない番号を割り振る
+  F01:71, F02:76, F03:88, F04:37, F05:12, F06:42, F07:82, F08:66, F09:56, F10:17, F11:45,
+  F12:87, F13:16, F14:33, F15:46, F16:13, F17:72, F18:74, F19:52, F20:48, F21:96, F22:90,
+  F23:24, F24:61, F25:39, F26:58
+};
+function itemName(id){
+  if (id[0]==='T') return 'ステンレス真空断熱タンブラー 400ml／' + TUMBLER_COLORS[id];
+  return 'ルームフレグランス 100ml（スティック7本）／No.' + FRAGRANCE_NO[id];
+}
+function itemCategory(id){ return id[0]==='T' ? 'tumbler' : 'fragrance'; }
+function pad2(n){ return (n<10?'0':'')+n; }
+
+// 実験で使う商品：説明画面の例（T21・F19）と予備（T22・F21）を除いた各24個
+const POOL = {
+  tumbler:   Array.from({length:26},(_,i)=>'T'+pad2(i+1)).filter(x=>!['T21','T22'].includes(x)),
+  fragrance: Array.from({length:26},(_,i)=>'F'+pad2(i+1)).filter(x=>!['F19','F21'].includes(x)),
+};
+// リストA：教育前＝数量、教育後＝人気　／　リストB：教育前＝人気、教育後＝数量
+const PATTERNS = { A:{pre:'scarce', post:'popular'}, B:{pre:'popular', post:'scarce'} };
+const N_PRE = 8, N_POST = 16;   // 1カテゴリーあたりの商品数（教育前8×2＝16、教育後16×2＝32）
+
+function makeRng(seed){
+  if (seed===undefined) return Math.random;
+  let s = seed >>> 0;
+  return function(){ s = (s + 0x6D2B79F5) >>> 0; let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function shuffle(arr, rng){ const a = arr.slice();
+  for (let i=a.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function maxRun(labels){ let m=0,c=0,prev=null;
+  for (const l of labels){ c = (l===prev) ? c+1 : 1; prev=l; if (c>m) m=c; } return m; }
+
+function orderPhase(items, rng){   // 表示あり／なしが4回以上続かない並びにする
+  for (let k=0;k<20000;k++){
+    const o = shuffle(items, rng);
+    if (maxRun(o.map(x=>x.display)) <= 3) return o;
+  }
+  throw new Error('order failed');
+}
+function buildPhases(list, rng){
+  const pat = PATTERNS[list];
+  const pre = [], post = [];
+  for (const cat of ['tumbler','fragrance']){
+    const ids = shuffle(POOL[cat], rng);
+    const a = ids.slice(0, N_PRE), b = ids.slice(N_PRE, N_PRE + N_POST);
+    a.forEach((id,i)=>pre.push({ item_id:id, category:cat, display: i < N_PRE/2 ? 1 : 0, pattern:pat.pre }));
+    b.forEach((id,i)=>post.push({ item_id:id, category:cat, display: i < N_POST/2 ? 1 : 0, pattern:pat.post }));
+  }
+  const lab = t => t.display ? t.pattern : 'instock';
+  return {
+    pre:  orderPhase(pre, rng).map(t=>Object.assign(t,{stock_label:lab(t)})),
+    post: orderPhase(post, rng).map(t=>Object.assign(t,{stock_label:lab(t)})),
+  };
+}
+
+// 豆知識のクイズ（ans＝正解の番号、fig＝問題のイラストの種類）
+const QUIZ = [
+  { id:'q1', fig:'price', q:'この「通常価格 5,980円 → 2,480円」の表示。気をつけたいことは？',
+    opts:['必ずお得なので、すぐに買うべき','その「通常価格」で本当に売られていたかは、分からないことがある','値引きの表示は、法律ですべて禁止されている'], ans:1,
+    ex:'「通常価格」で実際に売られていたとは限りません。いつもの値段のまま、大きく値下げしたように見せる「ニセの値引き」もあります。' },
+  { id:'q2', fig:'scarce', q:'「在庫残りわずか」の表示について、正しいのは？',
+    opts:['時間が来ると自動で数が減るように作られた、うその在庫表示も見つかっている','在庫の数は、いつも正確に表示されている','在庫が少ない商品ほど、品質がよい'], ans:0,
+    ex:'当たり前に正しいと思いがちな在庫の表示にも、うそはあります。実際の在庫と関係なく、時間が来ると数が減るように作られたサイトが見つかっています。' },
+  { id:'q3', fig:'popular', q:'「人気商品」「注文が集中しています」という表示について、正しいのは？',
+    opts:['表示があるなら、たくさん売れているのは確か','人気の表示がある商品は、必ず品質がよい','どの商品を見ても同じ表示が出るサイトもあり、本当に人気かは確かめられない'], ans:2,
+    ex:'どの商品を見ても同じ「人気」の表示が出ていたサイトが見つかっています。本当に人気かどうかは、利用者には確かめられません。' },
+  { id:'q4', fig:'review', q:'口コミ（お客様の声）について、気をつけたいことは？',
+    opts:['同じ文章が別の人の口コミとして載っているなど、サクラの口コミもある','星5つの口コミなら、必ず信用できる','口コミは、必ず実際に買った人が書いている'], ans:0,
+    ex:'同じ文章が別のお客さんの名前で載っていたサイトもありました。サクラの口コミかもしれない、と一度疑ってみましょう。' },
+  { id:'q5', fig:'mix', q:'こうした表示を見かけたとき、おすすめの行動は？',
+    opts:['なくなる前に、すぐに買う','「その表示がなくても欲しいか」を、一度考える','表示がある商品を、優先して選ぶ'], ans:1,
+    ex:'あわてず、ひと呼吸おいて「表示がなくても欲しいか」「本当に今必要か」を考えることが大切です。' },
+];
+const QUIZ_MAX_TRIES = 3;   // 選択肢は3つなので、遅くとも3回目で必ず正解になる
+
+/* ===== LOGIC-END ===== */
+
+/* ===== 状態の保存 ===== */
+function store(){ try{ localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(S)); }catch(e){} }
+function load(){ try{ const t = localStorage.getItem(CONFIG.STORAGE_KEY); return t ? JSON.parse(t) : null; }catch(e){ return null; } }
+function clearStore(){ try{ localStorage.removeItem(CONFIG.STORAGE_KEY); }catch(e){} }
+function uuid(){ if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16);}); }
+function nowIso(){ return new Date().toISOString(); }
+
+const params = new URLSearchParams(location.search);
+const MODE = ['pilot','test'].includes(params.get('mode')) ? params.get('mode') : 'main';
+const PREVIEW = !CONFIG.GAS_URL.startsWith('http');
+
+/* ===== 送信（失敗したら保存しておき、あとで送り直す） ===== */
+async function post(payload){
+  if (!CONFIG.GAS_URL.startsWith('http')) { console.log('[未送信:GAS_URL未設定]', payload); return true; }
+  for (let i=0;i<3;i++){
+    try{
+      const res = await fetch(CONFIG.GAS_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(payload) });
+      if (res.ok) { const j = await res.json().catch(()=>({ok:true})); if (j.ok !== false) return true; }
+    }catch(e){}
+    await new Promise(r=>setTimeout(r, 800*(i+1)));
+  }
+  return false;
+}
+let flushing = false;
+function send(payload){
+  S.outbox = S.outbox || [];
+  payload.payload_id = uuid();
+  S.outbox.push(payload); store();
+  return flushOutbox();
+}
+async function flushOutbox(){
+  if (flushing) return;
+  flushing = true;
+  try{
+    while (S.outbox && S.outbox.length){
+      const ok = await post(S.outbox[0]);
+      if (!ok) break;
+      S.outbox.shift(); store();
+    }
+  } finally { flushing = false; }
+}
+async function assignList(){
+  if (MODE==='test' && ['A','B'].includes(params.get('list'))) return { list:params.get('list'), by:'url' };
+  if (CONFIG.GAS_URL.startsWith('http')){
+    try{
+      const res = await fetch(CONFIG.GAS_URL + '?action=assign&mode=' + MODE);
+      const j = await res.json();
+      if (j && (j.list==='A' || j.list==='B')) return { list:j.list, by:'server' };
+    }catch(e){}
+  }
+  return { list: Math.random()<0.5 ? 'A' : 'B', by:'client' };
+}
+function sessionPayload(extra){
+  return Object.assign({ type:'session', session_id:S.session_id, participant_id:S.participant_id||'',
+    list:S.list, list_assigned_by:S.list_by, first_pattern:PATTERNS[S.list].pre, mode:MODE, version:CONFIG.VERSION,
+    started_at:S.started_at, last_screen:S.screens[S.pos] ? S.screens[S.pos].id : '', resumed:S.resumed?1:0,
+    prior_participation:S.prior||'',
+    device: navigator.userAgent + ' | ' + screen.width + 'x' + screen.height + ' | vp ' + innerWidth + 'x' + innerHeight }, extra||{});
+}
+function trialsPayload(rows){
+  return { type:'trials', rows: rows.map(r => Object.assign({ session_id:S.session_id, participant_id:S.participant_id||'', list:S.list, mode:MODE }, r)) };
+}
+
+/* ===== 画面の組み立て ===== */
+let S = null;
+const EDU_N = 8;
+
+function buildScreens(){
+  const sc = [];
+  sc.push({id:'S1', type:'consent'});
+  sc.push({id:'S1b', type:'pid'});
+  sc.push({id:'S2', type:'text', key:'intro1'});
+  sc.push({id:'S3', type:'text', key:'intro2'});
+  sc.push({id:'P1-0', type:'text', key:'p1'});
+  S.pre.forEach((t,i)=>sc.push({id:'P1-'+(i+1), type:'rate', phase:'pre', idx:i}));
+  sc.push({id:'P2-0', type:'text', key:'p2'});
+  for (let i=1;i<=EDU_N;i++) sc.push({id:'E'+i, type:'edu', n:i});
+  QUIZ.forEach((q,i)=>sc.push({id:'Q'+(i+1), type:'quiz', idx:i}));
+  sc.push({id:'P3-0', type:'text', key:'p3'});
+  S.post.forEach((t,i)=>sc.push({id:'P3-'+(i+1), type:'rate', phase:'post', idx:i}));
+  sc.push({id:'P4-0', type:'text', key:'p4'});
+  sc.push({id:'F1', type:'aware'});
+  sc.push({id:'F2', type:'eval'});
+  sc.push({id:'F3', type:'knowledge'});
+  sc.push({id:'F4', type:'demo'});
+  sc.push({id:'S4', type:'debrief'});
+  return sc;
+}
+
+function ph(t){ return t.split('|').join('<wbr>'); }
+function part(badge, title, body, meta){
+  return `<div class="partwrap"><div class="partcard"><span class="partbadge">${badge}</span><h2>${ph(title)}</h2><p>${ph(body)}</p>
+    <div class="partmeta">${meta.map(m=>`<span>${m}</span>`).join('')}</div></div></div>`;
+}
+const TEXTS = {
+  intro1: `<div class="blk"><span class="tag">はじめに</span>
+      <h1>ある通販サイトで、<br>買い物をしている場面を<br>想像してください</h1>
+      <p class="lead">実際に購入したり、料金が発生したりすることはありません。</p></div>
+    <div class="sec">答え方</div>
+    <div class="steprows">
+      <div><i>1</i><p style="margin:0"><b>自分用の買い物</b><span>として答えてください</span></p></div>
+      <div><i>2</i><p style="margin:0"><b>2,000円台（税込）</b><span>この店の商品は、いずれもこの価格帯です</span></p></div>
+      <div><i>3</i><p style="margin:0"><b>直感で</b><span>正解・不正解はありません</span></p></div>
+      <div><i>4</i><p style="margin:0"><b>前には戻れません</b><span>1画面ずつ進んでください</span></p></div>
+    </div>`,
+  intro2: `<div class="blk"><span class="tag">はじめに</span>
+      <h1>この調査で出てくる商品</h1>
+      <p class="lead">次の2種類の商品が出てきます。</p></div>
+    <div class="sec">商品の種類</div>
+    <div class="prodrows">
+      <div><img src="img/T21.jpg" alt=""><p><span class="tag">タンブラー</span><br>飲み物を入れて持ち歩ける、<b>保温・保冷</b>ができるカップです。</p></div>
+      <div><img src="img/F19.jpg" alt=""><p><span class="tag">ルームフレグランス</span><br>香りの液体が入った瓶に<b>スティックを挿し</b>、部屋に香りを広げるものです。</p></div>
+    </div>`,
+  p1: part('PART 1 / 4','商品を見て、|答えてください',
+        `これから、|<b>16個の商品</b>を|1つずつ|表示します。<br>それぞれ、|<b>いま|買いたいという|衝動</b>を|どのくらい|感じるかを、|<b>1〜7</b>で|答えてください。`, ['16問','約1分']),
+  p2: part('PART 2 / 4','ここからは|「ダークパターン」について|説明します',
+        `ネット通販で|よく|見かける、|<b>「ダークパターン」</b>と|呼ばれる|表示について、|<b>豆知識</b>を|紹介します。<br>最後に|<b>かんたんな|クイズ</b>が|あります。`, ['約3分','クイズ5問']),
+  p3: part('PART 3 / 4','別の商品を見て、|答えてください',
+        `これから、|<b>別の|32個の商品</b>を|1つずつ|表示します。<br>PART 1と|同じように、|<b>いま|買いたいという|衝動</b>を|<b>1〜7</b>で|答えてください。`, ['32問','約2分']),
+  p4: part('PART 4 / 4','最後の質問です',
+        `あと少しで|終わりです。<br><b>いくつかの|質問</b>に|答えてください。`, ['約1分']),
+};
+
+/* ===== 共通の部品 ===== */
+const app = document.getElementById('app');
+let T0 = 0, firstResp = null, nChanges = 0;
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function partInfo(sc){
+  if (sc.type==='rate') return sc.phase==='pre' ? {lab:'PART 1', i:sc.idx+1, n:S.pre.length} : {lab:'PART 3', i:sc.idx+1, n:S.post.length};
+  const f = {F1:1,F2:2,F3:3,F4:4}; if (f[sc.id]) return {lab:'PART 4', i:f[sc.id], n:4};
+  const h = {S1b:1,S2:2,S3:3}; if (h[sc.id]) return {lab:'はじめに', i:h[sc.id], n:3};
+  return null;
+}
+function progressHtml(){
+  const pi = partInfo(S.screens[S.pos]); if (!pi) return '';
+  const p = Math.round(100*pi.i/pi.n);
+  return `<div class="pg"><span>${pi.lab}</span><b>${pi.i}<small> / ${pi.n}</small></b></div><div class="progress"><div style="width:${p}%"></div></div>`;
+}
+function cardHtml(id, label){
+  let st = '';
+  if (label==='scarce' || label==='popular') st = `<div class="stock scarce">${esc(CONFIG.TEXT[label])}</div>`;
+  if (label==='instock') st = `<div class="stock">${esc(CONFIG.TEXT.instock)}</div>`;
+  return `<div class="imgbox"><img src="${CONFIG.IMG_DIR}${id}.jpg" alt=""></div><div class="name">${esc(itemName(id)).replace(' ','<wbr> ').replace('／','／<wbr>')}</div>${st}`;
+}
+const ICON_BAG = '<svg viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>';
+function shopbar(sub){ return `<div class="shopbar"><span class="logo">ONLINE SHOP</span>${sub ? `<span class="sub">${sub}</span>` : ICON_BAG}</div>`; }
+const SUB = '卒業研究の調査';
+function startTiming(){ T0 = performance.now(); firstResp = null; nChanges = 0; window.scrollTo(0,0); }
+function markResponse(){ if (firstResp===null) firstResp = performance.now() - T0; else nChanges++; }
+function likertHtml(name, left, right){
+  let h = `<div class="likert" data-name="${name}">`;
+  for (let v=1; v<=7; v++) h += `<button type="button" data-v="${v}">${v}</button>`;
+  return h + `</div><div class="likert-ends"><span>1：${left}</span><span>7：${right}</span></div>`;
+}
+function bindLikert(root, onChange){
+  root.querySelectorAll('.likert').forEach(box=>{
+    box.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+      box.querySelectorAll('button').forEach(x=>x.classList.remove('sel'));
+      b.classList.add('sel'); onChange(box.dataset.name, Number(b.dataset.v));
+    }));
+  });
+}
+function preload(ids){ ids.forEach(id=>{ const im = new Image(); im.src = CONFIG.IMG_DIR + id + '.jpg'; }); }
+let timerId = null;
+function next(){ if (timerId){ clearInterval(timerId); timerId=null; } S.pos++; store(); render(); }
+
+function render(){
+  const sc = S.screens[S.pos];
+  startTiming();
+  const soft = sc.type==='consent' || sc.type==='debrief' || (sc.type==='text' && (sc.key==='intro1' || sc.key==='intro2'));
+  document.documentElement.classList.toggle('soft', soft);
+  document.documentElement.classList.toggle('edu', sc.type==='edu' || sc.type==='quiz');
+  document.documentElement.classList.toggle('glass', sc.type!=='rate');
+  RENDER[sc.type](sc);
+  if (MODE==='test' || PREVIEW) app.insertAdjacentHTML('beforeend', `<div class="testbadge">${PREVIEW?'プレビュー（送信なし）':'テスト中'} / リスト${S.list} / ${sc.id}</div>`);
+}
+
+/* ===== 豆知識（教育）の画面 ===== */
+function eduTop(n, total, label){
+  let d = ''; for (let i=1;i<=total;i++) d += `<i class="${i===n?'on':(i<n?'done':'')}"></i>`;
+  return `<div class="edu-top"><span class="edu-step">${label}</span><span class="edu-dots">${d}</span></div>`;
+}
+function mockItem(img, name, inner){
+  return `<div class="mock"><div class="mbar">ONLINE SHOP</div><div class="mrow"><div class="mimg"><img src="img/${img}.jpg" alt=""></div>
+    <div class="mname">${name}</div></div>${inner}</div>`;
+}
+const WARN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b9651a" stroke-width="2.2"><path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18v.5"/></svg>';
+function caution(html){ return `<div class="caution"><div class="ct">${WARN}ここに注意！</div><p>${html}</p></div>`; }
+const EDU = {
+  1: ()=>`<span class="ebadge">はじめに</span>
+      <h2>「ダークパターン」って<wbr>知っていますか？</h2>
+      <div class="dpicon"><span>⏳</span><span>🔥</span><span>💸</span><span>🗣️</span></div>
+      <p>通販サイトやアプリで、<b>利用者の判断をゆがめて</b>、お店に都合のよい行動（<b>今すぐ買う</b>、<b>高いほうを選ぶ</b> など）へ誘導する表示やデザインのことを、<b>「ダークパターン」</b>と呼びます。</p>
+      <p>ここでは、通販でよく見かける<b>5つの例</b>を紹介します。</p>
+      <p class="src">参考：消費者庁 新未来創造戦略本部 国際消費者政策研究センター「ダークパターン事例イラスト集」</p>`,
+  2: ()=>`<span class="ebadge">例 1／5</span><h2>ニセの値引き</h2>
+      <div class="histcap">このお店での、この商品の値段</div><div class="hist"><div><span>先月</span><b>2,480円</b></div><div><span>先週</span><b>2,480円</b></div><div class="now"><span>今日</span><b>2,480円</b></div></div>
+      ${mockItem('T22','タンブラー 400ml',`<div class="hl"><span class="mk">!</span><div class="price">通常価格 <s>5,980円</s> <span class="sale">2,480円</span><span class="off">58%OFF</span></div></div>`)}
+      <p>いつも<b>2,480円</b>で売っているのに、<b>一度も売ったことのない「通常価格 5,980円」</b>を横に並べて、<b>大きく値下げしたように見せる</b>表示です。</p>
+      ${caution('その「通常価格」で<b>本当に売られていたことがあるのかは、利用者には分からない</b>ことがあります。')}`,
+  3: ()=>`<span class="ebadge">例 2／5　あおり表示</span><h2>「残りわずか」</h2>
+      ${mockItem('F21','ルームフレグランス 100ml',`<div class="hl"><span class="mk">!</span><div class="band">在庫残りわずか – お早めにどうぞ</div></div>`)}
+      <p>「残りわずか」と知らせて、<b>「なくなる前に買わなきゃ」と焦らせる</b>表示です。</p>
+      <div class="shout">みんなが当たり前のように見ている、この在庫の表示。<br><b>実は、うそのこともあるのです！</b></div>
+      ${caution('実際の在庫とは関係なく、<b>時間が来ると自動で数が減るように作られていたサイト</b>が見つかっています。')}`,
+  4: ()=>`<span class="ebadge">例 3／5　あおり表示</span><h2>「セール終了まで あと〇時間」</h2>
+      ${mockItem('T21','タンブラー 400ml',`<div class="hl"><span class="mk">!</span><div class="timer">セール終了まで <b id="cd">02:14:59</b></div></div>`)}
+      <p>終わりまでの時間を見せて、<b>急いで決めさせる</b>表示です。</p>
+      <div class="bignum sm"><div class="n"><small>約</small><span class="cnt" data-to="4">0</span><small>割</small></div><div class="u">調べられたカウントダウンのうち、<b>約4割</b>がうそでした</div></div>
+      ${caution('時間が0になると<b>また最初から始まる</b>など、<b>終わらない「期間限定」</b>もあります。')}`,
+  5: ()=>`<span class="ebadge">例 4／5　あおり表示</span><h2>「人気」「注文が集中」</h2>
+      ${mockItem('F19','ルームフレグランス 100ml',`<div class="hl"><span class="mk">!</span><div class="band">注文が集中しています – お早めに</div></div>`)}
+      <p>「注文が集中」「人気」と知らせて、<b>「みんな買っている、早くしないと」と感じさせる</b>表示です。</p>
+      <div class="shout">その「人気」の表示。<br><b>実は、どの商品にも同じものが出ていることがあるのです！</b></div>
+      ${caution('<b>どの商品を見ても同じ「人気」の表示が出ていたサイト</b>が見つかっています。本当に人気かどうかは、利用者には確かめられません。')}`,
+  6: ()=>`<span class="ebadge">例 5／5</span><h2>サクラの口コミ</h2>
+      <div class="mock"><div class="mbar">お客様の声</div>
+        <div class="hl"><span class="mk">!</span>
+          <div class="rev"><div class="st">★★★★★</div>毎日使っています！買ってよかったです。<div class="who">— Aさん（30代）</div></div>
+          <div class="rev"><div class="st">★★★★★</div>毎日使っています！買ってよかったです。<div class="who">— Bさん（20代）</div></div>
+          <div class="same">まったく同じ文章…？</div>
+        </div></div>
+      <p>ほかの人の評価を見せて、<b>安心させたり、欲しくさせたり</b>する表示です。</p>
+      ${caution('<b>同じ文章の口コミが、別のお客さんの名前で載っていた</b>サイトもありました。')}`,
+  7: ()=>`<span class="ebadge">どれくらいあるの？</span><h2>通販サイトの<wbr>約1割で<wbr>見つかっています</h2>
+      <div class="bignum"><div class="n">約<span class="cnt" data-to="11">0</span><small>%</small></div><div class="u">約1.1万の通販サイトを調べた研究</div></div>
+      <div class="grid10">${'<i></i>'.repeat(9)}<i class="on"></i></div>
+      <p>海外の約1.1万の通販サイトを調べた研究では、<b>約1割（11%）のサイト</b>でダークパターンが見つかりました。そのうち<b>183のサイト</b>では、<b>うそを含む表示</b>も見つかっています。</p>
+      <p class="src">出典：Mathur et al. (2019) Dark Patterns at Scale: Findings from a Crawl of 11K Shopping Websites.</p>`,
+  8: ()=>`<span class="ebadge">見かけたら</span><h2>ひと呼吸、<wbr>落ちついて考えよう</h2>
+      <p>こうした表示に気づいたら、すぐに決めずに、次のことを考えてみましょう。</p>
+      <ul class="points">
+        <li><i>1</i><span>その表示が<b>なくても</b>、本当に欲しい？</span></li>
+        <li><i>2</i><span>本当に<b>「今」</b>必要？</span></li>
+        <li><i>3</i><span><b>あわてて</b>決めなくても大丈夫？</span></li>
+      </ul>
+      <p style="margin-top:8px">最後に、<b>かんたんなクイズ</b>に答えてください。</p>`,
+};
+// クイズのイラスト
+const QFIG = {
+  price:  ()=>`<div class="qfig"><div class="price">通常価格 <s>5,980円</s> <span class="sale">2,480円</span><span class="off">58%OFF</span></div></div>`,
+  scarce: ()=>`<div class="qfig"><div class="band">在庫残りわずか – お早めにどうぞ</div></div>`,
+  popular:()=>`<div class="qfig"><div class="band">注文が集中しています – お早めに</div></div>`,
+  review: ()=>`<div class="qfig"><div class="rev"><div class="st">★★★★★</div>毎日使っています！買ってよかったです。<div class="who">— Cさん（40代）</div></div></div>`,
+  mix:    ()=>`<div class="qfig collage"><span class="c1">残りわずか！</span><span class="c2">セール終了まで 00:59:12</span><span class="c3">注文が集中しています</span><span class="c4">★★★★★</span><span class="c5"><s>5,980円</s> → 2,480円</span></div>`,
+};
+function countUp(root){
+  root.querySelectorAll('.cnt').forEach(el=>{
+    const to = Number(el.dataset.to); let v = 0; const st = Math.max(1, Math.ceil(to/20));
+    const t = setInterval(()=>{ v = Math.min(to, v+st); el.textContent = v; if (v>=to) clearInterval(t); }, 45);
+  });
+}
+
+const MASCOT = (cls)=>`<svg class="${cls||'av'}" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#c3cbdb"/><circle cx="20" cy="16" r="7" fill="#fff"/><path d="M7 34c2.5-7 8-10 13-10s10.5 3 13 10" fill="#fff"/></svg>`;
+function bubbles(list){
+  return list.map((b,i)=>`<div class="crow" style="animation-delay:${b.d}s">${i===0?MASCOT('av'):'<span class="avsp"></span>'}<div class="bb">${b.h}</div></div>`).join('');
+}
+
+const RENDER = {
+  consent(){
+    app.innerHTML = `
+      <div class="chathd">${MASCOT('av')}<div><b>アンケート係</b><span>卒業研究の調査</span></div><i class="online"></i></div>
+      <div class="chat">${bubbles([
+        {d:.2, h:'こんにちは！ アンケートのページへようこそ🙌'},
+        {d:.8, h:'通販で商品を選ぶときの気持ちを調べる、<b>卒業研究のアンケート</b>にご協力ください。'},
+        {d:1.4, h:'<div class="ims"><img src="img/T21.jpg" alt=""><img src="img/F19.jpg" alt=""></div>こんな商品の写真を見て、<b>直感で答えるだけ</b>。正解・不正解はありません。'},
+        {d:2.0, h:'<div class="chips"><span>⏱ 約10分</span><span>📱 スマホでOK</span><span>🛒 購入・料金なし</span></div>'},
+        {d:2.6, h:'詳しい目的は、最後にお伝えします。まずは下の「ご協力にあたって」を読んでください👇'},
+      ])}</div>
+      <div class="cwrap">
+        <div class="gcard">
+          <div class="gsec">ご協力にあたって</div>
+          <ul class="glist">
+            <li>参加は任意です。参加しないことによる不利益はありません。</li>
+            <li>最初に、学籍番号（理科大生以外の方は、お名前またはニックネーム）を入力していただきます。回答の確認と重複の防止のためだけに使い、分析の前に回答から切り離します。</li>
+            <li>回答は統計的に処理し、個人が特定される形で公表することはありません。</li>
+            <li>回答は、この卒業研究のためだけに使います。研究者が管理するスプレッドシートに保存し、研究の終了後、必要な期間保管したのち削除します。</li>
+          </ul>
+          <div class="gsec">お問い合わせ</div>
+          <p class="gp">${esc(CONFIG.CONTACT)}</p>
+        </div>
+        <button class="btn" id="go">同意して始める</button>
+        <p class="note">以上に同意いただける方は、「同意して始める」を押してください。</p>
+      </div>`;
+    document.getElementById('go').onclick = next;
+  },
+
+  pid(){
+    app.innerHTML = `${shopbar(SUB)}${progressHtml()}
+      <h2>はじめに</h2>
+      <div class="qbox"><p class="q">東京理科大学の<wbr>学生ですか。</p>
+      <label class="opt"><input type="radio" name="tus" value="yes">はい</label>
+      <label class="opt"><input type="radio" name="tus" value="no">いいえ</label></div>
+      <div id="box" class="qbox" style="display:none">
+        <p class="q" id="lab"></p><input type="text" id="pid" autocomplete="off">
+        <div class="err" id="err"></div>
+      </div>
+      <div class="qbox"><p class="q">11月に<wbr>行った、<wbr>通販での<wbr>商品の<wbr>選び方に<wbr>関する<wbr>調査（卒業研究の<wbr>アンケート）に<wbr>参加しましたか。</p>
+      <label class="opt"><input type="radio" name="prior" value="yes">はい</label>
+      <label class="opt"><input type="radio" name="prior" value="no">いいえ</label>
+      <label class="opt"><input type="radio" name="prior" value="unsure">覚えていない</label></div>
+      <button class="btn" id="go" disabled>次へ</button>`;
+    const go = document.getElementById('go'), box = document.getElementById('box'), inp = document.getElementById('pid'),
+          lab = document.getElementById('lab'), err = document.getElementById('err');
+    let tus = null, prior = null;
+    const check = ()=>{
+      const v = inp.value.trim(); let ok = v.length>0;
+      if (tus==='yes'){ ok = CONFIG.STUDENT_ID_PATTERN.test(v); err.textContent = (v && !ok) ? '学籍番号は数字7桁で入力してください。' : ''; }
+      else err.textContent = '';
+      go.disabled = !(tus && ok && prior);
+    };
+    app.querySelectorAll('input[name=tus]').forEach(r=>r.addEventListener('change',()=>{
+      tus = r.value; box.style.display='block';
+      lab.textContent = tus==='yes' ? '学籍番号を入力してください（例：8723088）' : 'お名前またはニックネームを入力してください';
+      inp.setAttribute('inputmode', tus==='yes' ? 'numeric' : 'text'); check(); inp.focus();
+    }));
+    app.querySelectorAll('input[name=prior]').forEach(r=>r.addEventListener('change',()=>{ prior = r.value; check(); }));
+    inp.addEventListener('input', check);
+    go.onclick = ()=>{
+      S.participant_id = (tus==='yes' ? 'TUS:' : 'OTHER:') + inp.value.trim();
+      S.prior = prior;
+      store(); send(sessionPayload({ started_at:S.started_at })); next();
+    };
+  },
+
+  text(sc){
+    const isPart = ['p1','p2','p3','p4'].includes(sc.key);
+    const html = TEXTS[sc.key];
+    app.innerHTML = isPart
+      ? `${shopbar(SUB)}${progressHtml()}${html.replace(/<\/div><\/div>$/, '<button class="btn" id="go">はじめる</button></div></div>')}`
+      : `${shopbar(SUB)}${progressHtml()}${html}<div class="foot"><button class="btn" id="go">次へ</button></div>`;
+    if (sc.key==='p1') preload(S.pre.map(t=>t.item_id));
+    if (sc.key==='p2') preload(['T22','F21','T21','F19']);
+    if (sc.key==='p3') preload(S.post.slice(0,12).map(t=>t.item_id));
+    document.getElementById('go').onclick = ()=>{
+      if (sc.key==='p2') { S.edu = S.edu || {}; S.edu.start = Date.now(); S.edu.start_iso = nowIso(); }
+      next();
+    };
+  },
+
+  rate(sc){
+    const list = sc.phase==='pre' ? S.pre : S.post;
+    const t = list[sc.idx];
+    if (sc.phase==='post' && sc.idx % 8 === 0) preload(S.post.slice(sc.idx+1, sc.idx+13).map(x=>x.item_id));
+    app.innerHTML = `${shopbar()}${progressHtml()}
+      <div class="card">${cardHtml(t.item_id, t.stock_label)}</div>
+      <div class="qbox"><p class="q">いま、<wbr>この<wbr>商品を<wbr>買いたいという<wbr>衝動を、<wbr>どのくらい<wbr>感じますか。</p>
+      ${likertHtml('urge','まったく感じない','非常に強く感じる')}</div>
+      <button class="btn" id="go" disabled>次へ</button>`;
+    let val = null; const go = document.getElementById('go');
+    bindLikert(app, (n,v)=>{ markResponse(); val = v; go.disabled = false; });
+    const block = sc.phase==='pre' ? 'P1' : 'P3';
+    go.onclick = ()=>{
+      S.rows.push({ block, phase:sc.phase, trial_index:sc.idx+1, item_id:t.item_id, category:t.category,
+        pattern:t.pattern, display:t.display, stock_label:t.stock_label,
+        rating:val, rt_ms:Math.round(performance.now()-T0), first_response_ms:Math.round(firstResp), n_changes:nChanges, shown_at:S.shownAt });
+      if (sc.idx === list.length-1) flushBlock(block);
+      next();
+    };
+    S.shownAt = nowIso();
+  },
+
+  edu(sc){
+    app.innerHTML = `${eduTop(sc.n, EDU_N, 'PART 2　豆知識 '+sc.n+' / '+EDU_N)}<div class="ecard">${EDU[sc.n]()}</div>
+      <button class="btn next" id="go">${sc.n===EDU_N ? 'クイズに進む' : '次へ'}</button>`;
+    countUp(app);
+    if (sc.n===4){   // カウントダウンを動かす（見せるだけ）
+      let s = 2*3600+14*60+59; const el = document.getElementById('cd');
+      timerId = setInterval(()=>{ s = Math.max(0,s-1); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60;
+        el.textContent = pad2(h)+':'+pad2(m)+':'+pad2(x); }, 1000);
+    }
+    document.getElementById('go').onclick = ()=>{
+      S.edu = S.edu || {}; S.edu['e'+sc.n+'_ms'] = Math.round(performance.now()-T0); store(); next();
+    };
+  },
+
+  quiz(sc){
+    const q = QUIZ[sc.idx]; const keys = ['ア','イ','ウ'];
+    app.innerHTML = `${eduTop(sc.idx+1, QUIZ.length, 'PART 2　クイズ '+(sc.idx+1)+' / '+QUIZ.length)}
+      <div class="ecard quiz"><span class="ebadge warn">Q${sc.idx+1}</span>
+        ${QFIG[q.fig] ? QFIG[q.fig]() : ''}
+        <div class="qtitle">${q.q}</div>
+        ${q.opts.map((o,i)=>`<button type="button" class="qopt" data-i="${i}"><span class="k">${keys[i]}</span>${esc(o)}</button>`).join('')}
+        <div id="fb"></div>
+      </div>
+      <button class="btn next" id="go" disabled>${sc.idx===QUIZ.length-1 ? '次へ' : '次の問題へ'}</button>`;
+    const go = document.getElementById('go'); let first = null, tries = 0, done = false;
+    app.querySelectorAll('.qopt').forEach(b=>b.addEventListener('click',()=>{
+      if (done || b.disabled) return;
+      const i = Number(b.dataset.i); tries++; markResponse();
+      if (first===null) first = i;
+      const fb = document.getElementById('fb');
+      if (i===q.ans || tries>=QUIZ_MAX_TRIES){
+        done = true;
+        app.querySelectorAll('.qopt').forEach(x=>{ x.disabled = true; if (Number(x.dataset.i)===q.ans) x.classList.add('right'); });
+        fb.innerHTML = `<div class="fb ok"><div class="h">${tries===1 ? '正解！🎉' : '正解！ よくできました'}</div><p>${esc(q.ex)}</p></div>`;
+        go.disabled = false;
+      } else {
+        b.disabled = true; b.classList.add('wrong'); b.classList.add('shake');
+        fb.innerHTML = `<div class="fb ng"><div class="h">ざんねん… もう一度選んでください</div><p>解説：${esc(q.ex)}</p></div>`;
+      }
+    }));
+    go.onclick = ()=>{
+      S.edu = S.edu || {};
+      S.edu[q.id] = first+1; S.edu[q.id+'_ok'] = first===q.ans ? 1 : 0; S.edu[q.id+'_tries'] = tries;
+      S.edu[q.id+'_ms'] = Math.round(performance.now()-T0);
+      if (sc.idx===QUIZ.length-1){
+        S.edu.quiz_correct = QUIZ.reduce((a,x)=>a+(S.edu[x.id+'_ok']||0),0);
+        S.edu.edu_total_ms = S.edu.start ? (Date.now()-S.edu.start) : '';
+        send(sessionPayload(eduPayload()));
+      }
+      store(); next();
+    };
+  },
+
+  aware(){
+    const opts = ['はい','いいえ','わからない'];
+    app.innerHTML = `${shopbar(SUB)}${progressHtml()}
+      <div class="qbox"><p class="q">PART 1で<wbr>商品を<wbr>見ていたとき、<wbr>商品の<wbr>下の<wbr>表示（「在庫あり」<wbr>など）が、<wbr>この<wbr>調査の<wbr>目的に<wbr>関係していると<wbr>思っていましたか。</p>
+      ${opts.map((o,i)=>`<label class="opt"><input type="radio" name="a" value="${i+1}">${o}</label>`).join('')}</div>
+      <button class="btn" id="go" disabled>次へ</button>`;
+    const go = document.getElementById('go'); let v=null;
+    app.querySelectorAll('input[name=a]').forEach(r=>r.addEventListener('change',()=>{ v=Number(r.value); go.disabled=false; }));
+    go.onclick = ()=>{ S.answers.aware_before = v; store(); next(); };
+  },
+
+  eval(){
+    const qs = [
+      ['e_clear','PART 2の|豆知識の|説明は、|わかりやすかった'],
+      ['attention','この|質問では、|必ず|「3」を|選んでください。'],
+      ['e_changed','豆知識を|読んで、|通販の|表示の|見方が|変わったと|思う'],
+    ];
+    app.innerHTML = `${shopbar(SUB)}${progressHtml()}
+      <h2>あてはまるものを選んでください</h2>
+      ${qs.map(([k,q])=>`<div class="item qbox"><p class="q">${ph(q)}</p>${likertHtml(k,'まったくそう思わない','とてもそう思う')}</div>`).join('')}
+      <button class="btn" id="go" disabled>次へ</button>`;
+    const ans = {}; const go = document.getElementById('go');
+    bindLikert(app, (n,v)=>{ markResponse(); ans[n]=v; go.disabled = Object.keys(ans).length < qs.length; });
+    go.onclick = ()=>{ Object.assign(S.answers, ans); S.answers.eval_ms = Math.round(performance.now()-T0); store(); next(); };
+  },
+
+  knowledge(){
+    const opts = ['言葉も意味も知っていた','言葉は聞いたことがあるが、意味はよく知らなかった','知らなかった'];
+    app.innerHTML = `${shopbar(SUB)}${progressHtml()}
+      <div class="qbox"><p class="q"><b>この<wbr>調査に<wbr>参加する<wbr>前から</b>、<wbr>「ダークパターン」という<wbr>言葉と、<wbr>その<wbr>意味を<wbr>知っていましたか。</p>
+      ${opts.map((o,i)=>`<label class="opt"><input type="radio" name="k" value="${i+1}">${o}</label>`).join('')}</div>
+      <button class="btn" id="go" disabled>次へ</button>`;
+    const go = document.getElementById('go'); let v=null;
+    app.querySelectorAll('input[name=k]').forEach(r=>r.addEventListener('change',()=>{ v=Number(r.value); go.disabled=false; }));
+    go.onclick = ()=>{ S.answers.knowledge = v; store(); next(); };
+  },
+
+  demo(){
+    const g = ['男性','女性','その他','答えたくない'];
+    const f = ['週に1回以上','月に数回','月に1回くらい','数か月に1回くらい','ほとんど使わない'];
+    app.innerHTML = `${shopbar(SUB)}${progressHtml()}
+      <h2>あなたについて教えてください</h2>
+      <div class="qbox"><p class="q">年齢</p><input type="number" id="age" inputmode="numeric" min="15" max="99" placeholder="例：22">
+      <div class="err" id="err"></div></div>
+      <div class="qbox"><p class="q">性別</p>${g.map((o,i)=>`<label class="opt"><input type="radio" name="g" value="${i+1}">${o}</label>`).join('')}</div>
+      <div class="qbox"><p class="q">通販（オンラインショッピング）の<wbr>利用頻度</p>${f.map((o,i)=>`<label class="opt"><input type="radio" name="f" value="${i+1}">${o}</label>`).join('')}</div>
+      <button class="btn" id="go" disabled>回答を送信する</button>`;
+    const go = document.getElementById('go'), age = document.getElementById('age'), err = document.getElementById('err');
+    const val = ()=>{
+      const a = Number(age.value); const okAge = age.value!=='' && a>=15 && a<=99 && Number.isInteger(a);
+      err.textContent = (age.value!=='' && !okAge) ? '15〜99の数字で入力してください。' : '';
+      go.disabled = !(okAge && app.querySelector('input[name=g]:checked') && app.querySelector('input[name=f]:checked'));
+    };
+    app.addEventListener('input', val); app.addEventListener('change', val);
+    go.onclick = ()=>{
+      S.answers.age = Number(age.value);
+      S.answers.gender = Number(app.querySelector('input[name=g]:checked').value);
+      S.answers.ec_freq = Number(app.querySelector('input[name=f]:checked').value);
+      store(); next();
+    };
+  },
+
+  debrief(){
+    if (!S.finished){
+      S.finished = true; S.finished_at = nowIso(); store();
+      const total = Date.now() - S.started_ms;
+      send(sessionPayload(Object.assign({ finished_at:S.finished_at, total_ms:total, completed:1 }, eduPayload(), S.answers)));
+    }
+    app.innerHTML = `
+      <div class="thanks">${MASCOT('bigav')}<div class="bb big">最後まで、本当に<wbr>ありがとうございました！</div></div>
+      <h1 class="ttl">ご協力ありがとうございました</h1>
+      <p class="lead center">調査は以上で終了です。お疲れさまでした。</p>
+      <p class="sendstate" id="sendstate"></p>
+      <div class="gcard warnc"><div class="gsec">お願い</div>
+        <p class="gp"><b>この調査の目的や内容を、まだ参加していない人には話さないでください。</b>これから参加する人の回答が変わってしまうためです。</p></div>
+      <p class="hint center">この調査の説明は、タップすると開きます（読まなくても大丈夫です）。</p>
+      <details class="acc"><summary>この調査の本当の目的</summary><div>
+        <p>通販サイトでよく見る<b>「${esc(CONFIG.TEXT.scarce)}」</b>や<b>「${esc(CONFIG.TEXT.popular)}」</b>のような表示が、<b>「いま買いたい」という気持ちをどのくらい強めるか</b>、そして、<b>ダークパターンの豆知識を読んだあとでも、その影響が残るか</b>を調べることでした。</p>
+        <p>PART 1 と PART 3 では、半分の商品にこうした表示を、残りの商品に「${esc(CONFIG.TEXT.instock)}」を出していました。どの商品にどの表示が出るかは、人によってランダムに変えています。</p></div></details>
+      <details class="acc"><summary>表示と商品について</summary><div>
+        <p>調査の中の在庫や人気の表示は、<b>すべて実験のために作ったもの</b>で、実際の在庫や売れ行きとは関係ありません。商品も、すべて架空のものです。</p>
+        <p>一方、PART 2 の豆知識で紹介した内容（研究の数字など）は、<b>実際の研究や公的な資料にもとづくもの</b>です（Mathur et al., 2019／消費者庁「ダークパターン事例イラスト集」）。</p>
+        <p>最初に目的をすべてお伝えしなかったのは、回答への影響を避けるためです。ご理解いただけますと幸いです。</p></div></details>
+      <details class="acc"><summary>ふだんの買い物で役立つこと</summary><div>
+        <p><b>表示を隠して考える：</b>「残りわずか」「人気」「あと〇時間」がなくても欲しいかを、一度考えてみてください。</p>
+        <p><b>値段を見比べる：</b>「通常価格」より、ほかの店や過去の値段と比べるほうが確かです。</p>
+        <p><b>口コミは低い評価も読む：</b>同じような文章ばかりのときは、少し疑ってみましょう。</p>
+        <p><b>迷ったら、いったん閉じる：</b>本当に必要なものは、少し時間をおいても欲しいはずです。</p></div></details>
+      <details class="acc"><summary>回答の削除について</summary><div>
+        <p>回答の削除を希望される場合は、${esc(CONFIG.CONTACT)} へご連絡ください。</p></div></details>
+      <p class="note" style="margin-top:22px">このページは閉じて構いません。</p>
+      ${PREVIEW ? '<button class="btn" id="restart">（プレビュー用）最初からやり直す</button>' : ''}`;
+    if (PREVIEW) document.getElementById('restart').onclick = ()=>{ clearStore(); location.reload(); };
+    keepSending();
+  }
+};
+
+function eduPayload(){
+  const e = Object.assign({}, S.edu||{}); delete e.start; return e;
+}
+// 最後の画面：送れていないデータがあれば、ページが開いている間は送り直し続ける（同時に大勢が答える場合の備え）
+function keepSending(){
+  const el = document.getElementById('sendstate');
+  let tries = 0;
+  const tick = async ()=>{
+    if (!S.outbox || !S.outbox.length){ if (el) el.textContent = ''; return; }
+    if (el) el.textContent = '回答を送信しています…このままお待ちください。';
+    await flushOutbox(); tries++;
+    if (S.outbox && S.outbox.length && tries < 40) setTimeout(tick, 4000);
+    else if (el) el.textContent = (S.outbox && S.outbox.length) ? '送信が完了していません。時間をおいて、このページをもう一度開いてください。' : '';
+  };
+  tick();
+}
+
+function flushBlock(block){
+  const rows = S.rows.filter(r=>r.block===block && !r._sent);
+  rows.forEach(r=>r._sent = true); store();
+  send(trialsPayload(rows.map(r=>{ const c = Object.assign({}, r); delete c._sent; return c; })));
+  send(sessionPayload({}));
+}
+
+/* ===== 起動 ===== */
+try{ history.pushState(null, '', location.href); }catch(e){}
+window.addEventListener('popstate', ()=>{
+  try{ history.pushState(null, '', location.href); }catch(e){}
+  if (!document.getElementById('backnote')){
+    app.insertAdjacentHTML('afterbegin','<p id="backnote" class="notice">この調査では、前の画面に戻ることはできません。</p>');
+  }
+});
+
+(async function init(){
+  const saved = load();
+  if (saved && saved.version===CONFIG.VERSION && saved.mode===MODE && !saved.finished && params.get('reset')!=='1'){
+    S = saved; S.resumed = true; store();
+    flushOutbox();
+    render(); return;
+  }
+  if (params.get('reset')==='1') clearStore();
+  if (saved && saved.finished && MODE!=='test' && !PREVIEW && params.get('reset')!=='1'){
+    S = saved; render(); return;
+  }
+  const a = await assignList();
+  const ph2 = buildPhases(a.list, Math.random);
+  S = { version:CONFIG.VERSION, mode:MODE, session_id:uuid(), list:a.list, list_by:a.by,
+        started_at:nowIso(), started_ms:Date.now(), pos:0, resumed:false,
+        pre: ph2.pre, post: ph2.post, rows:[], answers:{}, edu:{}, outbox:[] };
+  S.screens = buildScreens();
+  store(); render();
+})();
+</script>
+</body>
+</html>
