@@ -311,7 +311,7 @@
   .acc>div{padding:0 16px 8px;animation:rise .35s ease both}
   .acc p{font-size:13.5px;line-height:1.85;color:#3b3f55;margin:0 0 10px}
   .acc b{color:var(--accent)}
-  @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
+  @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} .crow,.cwrap{opacity:1!important} }
 </style>
 </head>
 <body>
@@ -327,7 +327,7 @@ const CONFIG = {
   GAS_URL: 'https://script.google.com/macros/s/AKfycbzLtHZrMK1FGx4wP8E0yOi-X4bpiU9gkiciyNZPABJ-hx6I4LbYLLTpEKax_Slf_fU/exec',
   IMG_DIR: 'img/',
   STORAGE_KEY: 'dp_h4_v1',          // 前回（H1〜3）と別の保存場所
-  VERSION: '2.2.2',
+  VERSION: '2.2.3',
   TEXT: {
     scarce:  '在庫残り5点 – ご注文はお早めに',
     popular: '人気商品 – ご注文はお早めに',
